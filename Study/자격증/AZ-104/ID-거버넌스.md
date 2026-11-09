@@ -120,6 +120,14 @@ flowchart LR
 
 이 역할로는 모든 Compute 리소스 읽기(VM 설정 포함)와 스냅샷 만들기·읽기가 된다. 스냅샷 삭제는 빠지고, VM을 만드는 `virtualMachines/write`는 없다. `NotActions`는 거부가 아니라 빼기라서 다른 역할이 삭제 권한을 주면 삭제된다. 확실히 막는 건 거부 할당(Deny assignment)이다. `AssignableScopes`는 이 역할을 할당할 수 있는 범위다.
 
+`Actions`는 관리 영역 권한이라 계정이나 VM 설정을 다룬다. Blob 내용을 Entra 인증으로 읽고 쓰는 데이터 영역 권한은 `DataActions`에 따로 있어야 한다. `Microsoft.Storage/storageAccounts/read`만 있으면 계정 속성은 보지만 Blob은 못 읽는다. 키를 꺼내는 `listKeys/action`도 없으면 키로 우회하는 길도 막힌다. 역할을 할당하려면 `Microsoft.Authorization/roleAssignments/write`가 있어야 한다.
+
+JSON을 주고 할 수 있는지 고르는 문제는 다음 순서로 본다.
+
+1. 그 작업이 `Actions`에 있고 `NotActions`에서 빠지지 않았는가
+2. 데이터 작업(Blob 읽기·쓰기)이면 `DataActions`에 있는가
+3. 할당하려는 범위가 `AssignableScopes` 안인가
+
 스크립트로 역할을 할당할 때 `Get-AzRoleDefinition -Name`에는 역할 이름을 넣는다. ID를 넣으면 찾는 역할이 없어서 `$Role`이 비고, 이어지는 `New-AzRoleAssignment`가 실패한다.
 
 ```powershell

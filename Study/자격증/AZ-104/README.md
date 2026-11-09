@@ -75,6 +75,7 @@
 | [모니터링-백업](모니터링-백업.md) | Log Analytics와 KQL, 알림 규칙과 작업 그룹, 성능 원인 도구와 Advisor 범주, Backup과 Site Recovery, MARS 에이전트, Hyper-V VM 복제, 백업 정책 숫자, 자격 증명 모음 삭제, 장애 조치 단계 |
 | [시험-직전-빈틈-1](시험-직전-빈틈-1.md) | 연습 평가 밖 주제와 실무 팁. 동적 그룹, 대량 작업, Azure Policy, 리소스 이동, 예산, 저장된 액세스 정책, 개체 복제, 암호화, 파일 공유 스냅샷, File Sync, 서비스·프라이빗 엔드포인트, Bicep, 디스크, VMSS, ACR, App Service 백업과 네트워크 |
 | [시험-직전-빈틈-2](시험-직전-빈틈-2.md) | Azure DNS, Load Balancer 구성 요소, Azure Monitor 에이전트와 DCR, Connection Monitor, VM 복원 방식, 두 종류의 볼트 |
+| [제약-조건](제약-조건.md) | 리소스 표 문제용. 붙는 곳, 같은 지역 조건, 개수 계산, 기본 동작과 상속, 계정 종류별 지원, 이름이 비슷한 설정 |
 
 실무 질문 문서다.
 
