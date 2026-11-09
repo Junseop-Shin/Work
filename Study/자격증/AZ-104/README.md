@@ -1,6 +1,6 @@
 # AZ-104 Microsoft Azure Administrator 재응시
 
-> 시험일: 2026-11-13(금) 예정. 마지막 5세트가 85% 미만이면 미룬다
+> 시험일: 2026-11-17(화) 예정. 11/13 Timed 5세트가 85% 미만이면 미룬다
 > 응시료: 99달러
 > 지난 결과: 2025-12-31 632점, 2026-11-04 583점(합격선 700)
 
@@ -39,13 +39,13 @@
 | 11/02 | MS Learn 공식 연습 평가 1회차(50문항)를 같이 풀며 질문 정리 |
 | 11/03 | 공식 연습 평가 2회차. 72/100 |
 | 11/04 | 공식 연습 평가 3회차 80/100, 빈틈 정리 문서 읽기, 20:30 응시. 583점 불합격 |
-| 11/05 | 실제 시험에서 떠올린 주제로 이론 정리, Tutorials Dojo 구매 |
-| 11/06 | Dojo 1세트 |
-| 11/09 | Dojo 2세트 |
-| 11/10 | Dojo 3세트 |
-| 11/11 | Dojo 4세트 |
-| 11/12 | Dojo 5세트. 85% 이상이면 다음 날 응시 |
-| 11/13 | 응시 |
+| 11/09 | Tutorials Dojo 구매, Timed 1세트 |
+| 11/10 | Timed 2세트 |
+| 11/11 | Timed 3세트 |
+| 11/12 | Timed 4세트 |
+| 11/13 | Timed 5세트. 85% 이상이면 11/17 응시 |
+| 11/16 | 오답 복습, Section-based로 약한 영역 |
+| 11/17 | 응시 |
 
 [MS Learn 공식 연습 평가](https://learn.microsoft.com/ko-kr/credentials/certifications/azure-administrator/practice/assessment?assessment-type=practice&assessmentId=21&practice-assessment-type=certification)는 한 회 50문항이고 시간 제한이 없다. 문항마다 해설과 Learn 문서 링크가 붙어 있다.
 
@@ -57,7 +57,7 @@
 2. 3~4세트로 공부한 내용을 확인하고, 새로 틀린 것도 같은 방식으로 정리한다
 3. 5세트는 시험 직전까지 남겨 둔다. 처음 푸는 세트로 85% 이상이면 그 주에 예약한다
 
-이미 푼 세트를 다시 풀면 답을 기억해서 점수가 부풀려지므로 판단에 쓰지 않는다.
+이미 푼 세트를 다시 풀면 답을 기억해서 점수가 부풀려지므로 판단에 쓰지 않는다. Review mode는 Timed mode와 같은 문제라 복습용으로만 쓰고, Section-based는 약한 영역을 다시 볼 때, Flashcards는 자투리 시간에 쓴다. Randomized test는 세트를 다 푼 뒤에는 본 문제가 섞여서 판단에 쓰지 않는다.
 
 ## 3. 정리 문서
 
