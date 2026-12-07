@@ -102,7 +102,7 @@ GitHub Actions push to main → SSH → `docker compose -f docker-compose.window
 |------|------|
 | 역할 | 개발 머신 + 모니터링 서버 (Hub) |
 | 프로세스 관리 | Docker Compose |
-| 터널 | Cloudflare Tunnel (UUID → `secrets/credentials.md`, homebrew 서비스) |
+| 터널 | Cloudflare Tunnel (UUID → `secrets/credentials.md`). 사용자 LaunchAgent `com.cloudflare.cloudflared` 하나로 실행, 설정은 `~/.cloudflared/config.yml`. 재시작: `launchctl kickstart -k gui/$(id -u)/com.cloudflare.cloudflared` (2026-11-15 통일, cloudflared 2026.11.0부터 `tunnel run` 인자가 필요해 홈브루 서비스는 쓰지 않음) |
 
 ### devops-monitor 스택
 
@@ -122,6 +122,18 @@ GitHub Actions push to main → SSH → `docker compose -f docker-compose.window
 
 > 실행: `make up` / 레포: `Projects/devops-monitor`
 
+### pt-lite 스택 (자일 스테이징)
+
+| 포트 | 컨테이너 | 역할 | 외부 도메인 |
+|------|---------|------|------------|
+| `3300` | xyle-web | 센터장 웹 (Next standalone), 앱 웹은 `/app` | `pt-lite.nuclearbomb6518.com`, `test.xyle.co.kr` |
+| `8000` | xyle-api | FastAPI | 내부 only (웹이 `/api`로 넘김) |
+| — | xyle-postgres | Postgres 16 | 내부 only |
+| — | xyle-prefect-server | 배치 이력과 스케줄 (Prefect 3, 밖으로 열지 않음) | 내부 only |
+| — | xyle-flows | 배치 실행. 요청 자동 처리, 새벽 정리, 견본 센터를 매일 04시에 되돌림 | — |
+
+> 실행: `docker compose -f infra/compose.yml -f infra/compose.deploy.yml up -d --build` / 레포: `Projects/pt-lite` (비공개)
+
 ### Cloudflare Tunnel ingress (Mac)
 
 ```yaml
@@ -130,7 +142,10 @@ ingress:
   - monitoring.nuclearbomb6518.com → http://localhost:3000
   - ingestor.nuclearbomb6518.com   → http://localhost:4000
   - mac.nuclearbomb6518.com        → ssh://localhost:22
+  - pt-lite.nuclearbomb6518.com    → http://localhost:3300
 ```
+
+`test.xyle.co.kr`은 사업용 Cloudflare 계정(xyle.app)의 원격 관리 터널 `xyle-staging`으로 따로 연결한다(2026-12-07). 다른 계정 터널로 CNAME을 걸면 1014 오류가 나기 때문이다. 경로는 대시보드 Networking → Tunnels → xyle-staging → Routes에서 `http://localhost:3300`. 맥에서는 LaunchAgent `kr.xyle.cloudflared-staging`이 `~/.cloudflared/xyle-staging.token`으로 실행한다. 재시작: `launchctl kickstart -k gui/$(id -u)/kr.xyle.cloudflared-staging`
 
 ---
 
