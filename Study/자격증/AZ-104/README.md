@@ -61,21 +61,21 @@
 
 ## 3. 정리 문서
 
-시험 영역별 문서다. 길어지면 `-1`, `-2`로 나눈다.
+시험 영역별 문서다. 길어지면 `-1`, `-2`로 나눈다. 용어는 문서에서 처음 나올 때 한글(영어)로 적는다.
 
 | 문서 | 다루는 것 |
 |---|---|
-| [ID-거버넌스](ID-거버넌스.md) | Entra ID 인증과 동기화, 조건부 액세스, SSPR, 라이선스 사용 위치, 게스트와 외부 협업, RBAC와 Entra 역할, 사용자 지정 역할, 리소스 잠금, 리소스 태그 |
-| [스토리지-1](스토리지-1.md) | 스토리지 계정과 서비스, 계정 종류, Blob 종류, Data Lake Storage Gen2, 액세스 계층, 수명 주기 관리, 불변성 정책, 이중화 |
-| [스토리지-2](스토리지-2.md) | 계정 메뉴별 역할, 네트워크 규칙과 ExpressRoute, SAS, Azure Files ID 기반 액세스, 대용량 파일 공유, AzCopy copy와 sync |
-| [컴퓨팅-1](컴퓨팅-1.md) | ARM 템플릿 배포와 내보내기, 템플릿 위치와 배포 범위, 가용성 옵션, 가용성 집합, VM 크기 변경, 데이터 디스크 이동, VM 이미지, 스폿 VM |
-| [컴퓨팅-2](컴퓨팅-2.md) | App Service와 Container Apps, App Service 게시 방식과 계획 등급, 확장, 배포 슬롯, 진단 로깅, 사용자 지정 도메인, Container Instances 저장소, AKS API 서버 접근 |
-| [가상-네트워킹-1](가상-네트워킹-1.md) | VNet 구성 요소(서브넷, CIDR, NIC 여러 개, NSG와 우선순위, Bastion, 포트), VPN 종류, 피어링과 게이트웨이 전송, 사용자 정의 경로, 연결 진단 도구, Monitor와 Network Watcher |
-| [가상-네트워킹-2](가상-네트워킹-2.md) | Load Balancer, Application Gateway, Traffic Manager, Front Door 고르기, 일시적 연결 문제와 고르지 않은 분산, SQL 리스너용 내부 부하 분산 장치 |
-| [모니터링-백업](모니터링-백업.md) | Log Analytics와 KQL, 알림 규칙과 작업 그룹, 성능 원인 도구와 Advisor 범주, Backup과 Site Recovery, MARS 에이전트, Hyper-V VM 복제, 백업 정책 숫자, 자격 증명 모음 삭제, 장애 조치 단계 |
-| [시험-직전-빈틈-1](시험-직전-빈틈-1.md) | 연습 평가 밖 주제와 실무 팁. 동적 그룹, 대량 작업, Azure Policy, 리소스 이동, 예산, 저장된 액세스 정책, 개체 복제, 암호화, 파일 공유 스냅샷, File Sync, 서비스·프라이빗 엔드포인트, Bicep, 디스크, VMSS, ACR, App Service 백업과 네트워크 |
-| [시험-직전-빈틈-2](시험-직전-빈틈-2.md) | Azure DNS, Load Balancer 구성 요소, Azure Monitor 에이전트와 DCR, Connection Monitor, VM 복원 방식, 두 종류의 볼트 |
-| [제약-조건](제약-조건.md) | 리소스 표 문제용. 붙는 곳, 같은 지역 조건, 개수 계산, 기본 동작과 상속, 계정 종류별 지원, 이름이 비슷한 설정 |
+| [ID-거버넌스](ID-거버넌스.md) | Entra ID 인증과 동기화, 조건부 액세스, 사용자 지정 도메인 확인, SSPR, 라이선스(사용 위치, P1·P2 할당), 게스트와 외부 협업, Entra 역할 할당과 앱 관리 역할, Azure RBAC, 사용자 지정 역할, 리소스 잠금, 리소스 태그 |
+| [스토리지-1](스토리지-1.md) | 스토리지 계정과 서비스, 계정 종류, Blob 종류, Data Lake Storage Gen2, 액세스 계층, 수명 주기 관리(날짜 조건, 정책 JSON 읽기), 불변성 정책, 이중화와 이중화 바꾸기 |
+| [스토리지-2](스토리지-2.md) | 계정 메뉴별 역할, 네트워크 규칙과 ExpressRoute, SAS, Azure Files(하이브리드 마운트, AD·Entra 인증, 대용량 공유), 데이터 전송 도구, AzCopy 인증과 copy·sync |
+| [컴퓨팅-1](컴퓨팅-1.md) | ARM 템플릿 배포(배포 기록, 비밀 값, 배포 범위와 명령), 가용성 옵션, 가용성 집합(도메인 수 고르기, 멈추는 VM 수), VM 크기 변경, vCPU 할당량, 재배포·임시 디스크·동적 공용 IP, 데이터 디스크 이동, VM 이미지, 스폿 VM |
+| [컴퓨팅-2](컴퓨팅-2.md) | 서비스 고르기, App Service와 Container Apps(환경 서브넷), 게시 방식, 계획 등급과 계획 개수, 스케일 업과 스케일 아웃, 배포 슬롯과 롤백, 진단 로깅, 사용자 지정 도메인, Container Instances 저장소, AKS API 서버 접근 |
+| [가상-네트워킹-1](가상-네트워킹-1.md) | VNet 구성 요소, NSG와 ASG, Bastion(닿는 범위, 접속 방법), VPN(S2S와 P2S, 구성 순서, BGP), 피어링(조건, 게이트웨이 전송, Disconnected), 사용자 정의 경로, 연결 진단 도구 |
+| [가상-네트워킹-2](가상-네트워킹-2.md) | 부하 분산 서비스 고르기, Load Balancer와 Application Gateway, TLS 종료, 세션 지속성, WAF, Traffic Manager와 Front Door, APIM, 일시적 연결 문제, SQL 리스너용 내부 부하 분산 장치 |
+| [모니터링-백업](모니터링-백업.md) | Log Analytics와 KQL, 알림 규칙·작업 그룹·Service Health 알림, 성능 원인 도구, Advisor(범주, 범위 정하기), Backup(볼트 먼저, VM 백업 조건)과 Site Recovery, Hyper-V VM 복제, 백업 정책 숫자, 자격 증명 모음 삭제, 장애 조치 단계 |
+| [시험-직전-빈틈-1](시험-직전-빈틈-1.md) | 연습 평가 밖 주제와 실무 팁. 동적 그룹, 대량 작업, Azure Policy, 리소스 이동, 예산, 저장된 액세스 정책, 개체 복제, 암호화, 파일 공유 스냅샷, File Sync(설정 순서, 엔드포인트 규칙), 서비스·프라이빗 엔드포인트, Bicep, 디스크 암호화와 ADE KEK, VMSS 오케스트레이션 모드, ACR, App Service 백업과 네트워크 |
+| [시험-직전-빈틈-2](시험-직전-빈틈-2.md) | Azure DNS(위임, 레코드, 영역 파일 가져오기, 프라이빗 영역), Load Balancer 구성 요소와 Standard 백엔드 풀 조건, Azure Monitor 에이전트와 DCR, 데이터 수집 엔드포인트, Connection Monitor, VM 복원 방식, 두 종류의 볼트 |
+| [제약-조건](제약-조건.md) | 리소스 표 문제용. 붙는 곳, 같은 지역 조건, 같은 VNet·SKU 조건, 개수 계산, 기본 동작과 상속, 계정 종류별 지원, 이름이 비슷한 설정 |
 
 실무 질문 문서다.
 
