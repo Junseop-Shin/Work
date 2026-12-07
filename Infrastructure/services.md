@@ -122,7 +122,7 @@ GitHub Actions push to main → SSH → `docker compose -f docker-compose.window
 
 > 실행: `make up` / 레포: `Projects/devops-monitor`
 
-### pt-lite 스택 (자일 스테이징)
+### xyle 스택 (자일 스테이징)
 
 | 포트 | 컨테이너 | 역할 | 외부 도메인 |
 |------|---------|------|------------|
@@ -132,7 +132,7 @@ GitHub Actions push to main → SSH → `docker compose -f docker-compose.window
 | — | xyle-prefect-server | 배치 이력과 스케줄 (Prefect 3, 밖으로 열지 않음) | 내부 only |
 | — | xyle-flows | 배치 실행. 요청 자동 처리, 새벽 정리, 견본 센터를 매일 04시에 되돌림 | — |
 
-> 실행: `docker compose -f infra/compose.yml -f infra/compose.deploy.yml up -d --build` / 레포: `Projects/pt-lite` (비공개)
+> 실행: `docker compose -f infra/compose.yml -f infra/compose.deploy.yml up -d --build` / 레포: `Projects/xyle` (비공개, GitHub `Junseop-Shin/xyle`)
 
 ### Cloudflare Tunnel ingress (Mac)
 
