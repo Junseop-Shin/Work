@@ -76,12 +76,14 @@ graph TB
     end
 
     agent_mac["hostmon-agent\nLaunchAgent"]
+    mac_mem["mac-memory 스크립트\nLaunchAgent, 1분마다"]
     agent_win["hostmon-agent\nWindows"]
     slack[Slack]
 
     TM --> grafana & gateway
     agent_win -- "OTLP + 토큰" --> TM
     agent_mac --> gateway
+    mac_mem -- "메모리 압력·스왑" --> gateway
     gateway --> clickhouse
     grafana --> clickhouse
     grafana -- 알림 --> slack
