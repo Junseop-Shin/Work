@@ -13,7 +13,7 @@
 | 내부 IP | → `secrets/credentials.md` |
 | 외부 접근 | DDNS — `windows.nuclearbomb6518.com` (SSH는 터널이 아니라 2222 포트 직접 연결) |
 | OS | Windows 10 |
-| 프로세스 관리 | PM2 + Windows Task Scheduler (`PM2-Resurrect`) |
+| 프로세스 관리 | PM2 + Windows Task Scheduler (`PM2-Resurrect`, 로그인할 때 홈 폴더에서 `pm2 resurrect`) |
 | 컨테이너 | Docker Desktop. VM 메모리 상한 4GB (`%USERPROFILE%\.wslconfig`: `memory=4GB`, `autoMemoryReclaim=gradual`) |
 | 재부팅 | 자동 로그인 (Sysinternals Autologon, 2026-12-13 설정, 비밀번호는 LSA에 암호화 저장). 로그인돼야 Docker와 PM2가 뜨고, 터널과 hostmon-agent는 서비스라 로그인 없이 뜬다. 설정 후 재부팅으로 확인한 적은 아직 없다 |
 | 터널 | Cloudflare Tunnel `windows` (UUID → `secrets/credentials.md`), Windows 서비스 `cloudflared` |
@@ -138,7 +138,7 @@ ingress:
 |--------|--------|------|
 | **boldgobynd** (studiobold) | `boldgobynd.vercel.app` | `Junseop-Shin/boldgobynd` |
 
-> Vercel 환경변수 `NEXT_PUBLIC_INGESTOR_URL`은 ingestor를 내리면서 쓰이지 않는다
+> Vercel 환경변수 `NEXT_PUBLIC_INGESTOR_URL`은 ingestor를 내리면서 쓰이지 않는다. 대시보드에서 지우고 다시 배포해야 한다(아직 안 함)
 
 ---
 
@@ -186,7 +186,12 @@ db-status  # 터널 상태 확인
 | devops-monitor (Prometheus 스택) | 맥·Windows 컨테이너와 데이터 삭제(백업 없음), 워크플로 2개 비활성화. hostmon으로 대체 |
 | ingestor | devops-monitor와 함께 삭제, DNS 삭제 |
 
-Windows `C:\Users\<user>\Projects` 아래 profile, storybook, lotto-oracle, devops-monitor 소스 폴더는 남아 있다.
+Windows `C:\Users\<user>\Projects`의 profile, storybook, lotto-oracle, devops-monitor 소스 폴더도 지웠다.
+`PM2-Resurrect`가 `profile\next`로 이동한 뒤 PM2를 띄우고 있어서 그 폴더가 잠겨 있었다. 시작 폴더를 홈으로 바꿨다.
+
+ingestor로 보내던 방문 이벤트(페이지뷰, 채팅)는 대체 없이 끝났다. hostmon은 인프라 지표만 모은다. 각 앱의
+`lib/analytics.ts`는 `NEXT_PUBLIC_INGESTOR_URL`이 비어 있으면 아무것도 보내지 않는다. seobi-chat은 GitHub 시크릿을
+지우고 다시 배포했다. 남은 곳은 Vercel의 boldgobynd다.
 
 ## 자원 정리 (2026-12-13)
 
@@ -195,6 +200,8 @@ Windows `C:\Users\<user>\Projects` 아래 profile, storybook, lotto-oracle, devo
 | Windows 메모리 | Docker VM 상한 4GB, 3개월 만에 재부팅 | 사용률 94% → 63% |
 | Windows 디스크 | 빌드 캐시 삭제, `fstrim` 후 diskpart로 `docker_data.vhdx` 압축 | vhdx 35.1GB → 13.4GB, C: 여유 67.7GB → 89.4GB |
 | 맥 디스크 | Docker 빌드 캐시, 안 쓰는 이미지, 멈춰 있던 맥 techfeed 사본(컨테이너·볼륨) 삭제 | 사용 283GB → 236GB (66% → 55%) |
+| 맥 디스크 | npm 캐시, Xcode DerivedData, pip·CocoaPods 캐시 삭제 | 사용 235GB → 218GB (51%) |
+| 터널 설정 백업 | 맥·Windows의 `config.yml.bak-*` 삭제 | |
 
 vhdx는 안의 데이터를 지워도 저절로 줄지 않는다. 다시 줄이려면 Docker VM 안에서 `fstrim -av`를 실행하고
 (`docker run --rm --privileged --pid=host alpine:3 nsenter -t 1 -m -- fstrim -av`), Docker를 멈춘 뒤
