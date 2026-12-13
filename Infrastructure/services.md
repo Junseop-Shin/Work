@@ -14,7 +14,8 @@
 | 외부 접근 | DDNS — `windows.nuclearbomb6518.com` (SSH는 터널이 아니라 2222 포트 직접 연결) |
 | OS | Windows 10 |
 | 프로세스 관리 | PM2 + Windows Task Scheduler (`PM2-Resurrect`) |
-| 컨테이너 | Docker Desktop |
+| 컨테이너 | Docker Desktop. VM 메모리 상한 4GB (`%USERPROFILE%\.wslconfig`: `memory=4GB`, `autoMemoryReclaim=gradual`) |
+| 재부팅 | 자동 로그인 (Sysinternals Autologon, 2026-12-13 설정, 비밀번호는 LSA에 암호화 저장). 로그인돼야 Docker와 PM2가 뜨고, 터널과 hostmon-agent는 서비스라 로그인 없이 뜬다. 설정 후 재부팅으로 확인한 적은 아직 없다 |
 | 터널 | Cloudflare Tunnel `windows` (UUID → `secrets/credentials.md`), Windows 서비스 `cloudflared` |
 
 ### 포트별 서비스
@@ -48,6 +49,12 @@ techfeed-api는 루트 경로에 404를 돌려주는 게 정상이다.
 
 Windows 서비스 `hostmon-agent` (OpenTelemetry Collector, `C:\hostmon`). 호스트 지표와 컨테이너 지표를
 `otel.nuclearbomb6518.com`으로 보낸다. 구성은 아래 Mac Mini의 hostmon 스택 참고.
+
+Docker가 없으면 `docker_stats` 때문에 수집기가 시작하지 못하고 종료한다. 그래서 서비스 복구 동작을 1분 뒤 재시작으로
+두고 `failureflag`도 켰다. 재부팅 뒤 로그인해서 Docker가 뜨면 에이전트도 따라 뜬다.
+
+Docker Desktop은 SSH에서 `docker desktop start`로 켜면 SSH 명령이 끝날 때 같이 꺼진다. 사용자 세션에서 켜야 하므로
+`schtasks /create ... /it`로 예약 작업을 만들어 실행하고 지운다.
 
 ### PM2 프로세스 현황
 
@@ -98,6 +105,7 @@ flowchart LR
 - 모든 포트는 `127.0.0.1` 바인딩
 - 맥 에이전트는 LaunchAgent `com.nuclearbomb6518.hostmon-agent`. 호스트·컨테이너 지표와 사이트 응답(profile, seobi, techfeed-api)을 확인한다
 - 에이전트는 두 호스트 모두 네이티브로 돈다. Docker Desktop 안에서 재면 VM 수치가 나오기 때문이다
+- 맥 메모리는 LaunchAgent `com.nuclearbomb6518.hostmon-mac-memory`가 1분마다 보내는 값을 쓴다. `memory_pressure` 여유율과 스왑 사용량이다. 수집기 값은 파일 캐시까지 사용량에 넣어 20%p 넘게 높게 나온다
 - 실행: `cd clickhouse && docker compose --env-file ../.env --env-file .env up -d`
 
 ### Cloudflare Tunnel ingress (Mac)
@@ -179,6 +187,18 @@ db-status  # 터널 상태 확인
 | ingestor | devops-monitor와 함께 삭제, DNS 삭제 |
 
 Windows `C:\Users\<user>\Projects` 아래 profile, storybook, lotto-oracle, devops-monitor 소스 폴더는 남아 있다.
+
+## 자원 정리 (2026-12-13)
+
+| 대상 | 처리 | 결과 |
+|------|------|------|
+| Windows 메모리 | Docker VM 상한 4GB, 3개월 만에 재부팅 | 사용률 94% → 63% |
+| Windows 디스크 | 빌드 캐시 삭제, `fstrim` 후 diskpart로 `docker_data.vhdx` 압축 | vhdx 35.1GB → 13.4GB, C: 여유 67.7GB → 89.4GB |
+| 맥 디스크 | Docker 빌드 캐시, 안 쓰는 이미지, 멈춰 있던 맥 techfeed 사본(컨테이너·볼륨) 삭제 | 사용 283GB → 236GB (66% → 55%) |
+
+vhdx는 안의 데이터를 지워도 저절로 줄지 않는다. 다시 줄이려면 Docker VM 안에서 `fstrim -av`를 실행하고
+(`docker run --rm --privileged --pid=host alpine:3 nsenter -t 1 -m -- fstrim -av`), Docker를 멈춘 뒤
+diskpart에서 `attach vdisk readonly` → `compact vdisk`를 한다.
 
 ---
 
