@@ -21,8 +21,12 @@ graph LR
         BG[boldgobynd]
     end
 
+    subgraph Pages["☁️ Cloudflare Pages"]
+        PR[profile]
+    end
+
     User --> DNS
-    DNS --> TW & TM & Vercel
+    DNS --> TW & TM & Vercel & Pages
     GHA -->|SSH :2222| TW
 ```
 
@@ -35,8 +39,6 @@ graph TB
     TW[Cloudflare Tunnel]
 
     subgraph PM2["📦 PM2"]
-        profile["profile\nprofile.nuclearbomb6518.com"]
-        storybook["storybook\nstorybook.nuclearbomb6518.com"]
         seobi["seobi-chat\nseobi.nuclearbomb6518.com"]
     end
 
@@ -49,59 +51,40 @@ graph TB
         tf_pg[(PostgreSQL\nTimescaleDB :3104)]
     end
 
-    subgraph KisTrader["🐳 Docker — KIS Trader"]
-        kt_front["Frontend (Next.js)\ntrader.nuclearbomb6518.com"]
-        kt_back["Backend (FastAPI)\ntrader-api.nuclearbomb6518.com"]
-        kt_workers[data-collector\nreal-trading\nbacktest-worker]
-        kt_redis[(Redis)]
-    end
+    agent_win["hostmon-agent\nWindows 서비스"]
 
-    lotto["🐳 lotto-oracle\nlotto.nuclearbomb6518.com"]
-
-    TW --> profile & storybook & seobi
-    TW --> tf_api & kt_front & kt_back & lotto
+    TW --> seobi & tf_api
 
     tf_api --- tf_mongo & tf_redis & tf_es & tf_pg
     tf_crawler --- tf_mongo & tf_redis
-
-    kt_front --> kt_back
-    kt_back --- tf_pg & kt_redis
-    kt_workers --- tf_pg & kt_redis
 ```
+
+kis-trader는 개발을 멈춘 상태라 그림에서 뺐다(컨테이너만 멈춘 채 남아 있음).
 
 ---
 
-## Mac Mini — DevOps Monitor
+## Mac Mini — hostmon (모니터링)
 
 ```mermaid
 graph TB
     TM[Cloudflare Tunnel]
 
-    subgraph Monitor["🐳 Docker — devops-monitor"]
+    subgraph Hostmon["🐳 Docker — hostmon"]
         grafana["Grafana\nmonitoring.nuclearbomb6518.com"]
-        prometheus[Prometheus]
-        loki[Loki]
-        alertmanager[Alertmanager → Slack]
-        timescaledb[(TimescaleDB\nanalytics DB)]
-        ingestor["Ingestor\ningestor.nuclearbomb6518.com"]
-        blackbox[Blackbox Exporter\n외부 URL 헬스체크]
+        gateway["OTLP gateway\notel.nuclearbomb6518.com"]
+        clickhouse[(ClickHouse\nhostmon)]
     end
 
-    subgraph AgentsWin["📡 Windows Agents"]
-        node_win[node-exporter]
-        cadvisor_win[cAdvisor]
-        loki_win[Loki]
-        promtail[promtail]
-    end
+    agent_mac["hostmon-agent\nLaunchAgent"]
+    agent_win["hostmon-agent\nWindows"]
+    slack[Slack]
 
-    TM --> grafana & ingestor
-
-    grafana --> prometheus & loki & timescaledb
-    prometheus --> node_win & cadvisor_win & blackbox
-    loki --> loki_win
-    promtail --> loki_win
-    alertmanager -.- prometheus
-    ingestor --> timescaledb
+    TM --> grafana & gateway
+    agent_win -- "OTLP + 토큰" --> TM
+    agent_mac --> gateway
+    gateway --> clickhouse
+    grafana --> clickhouse
+    grafana -- 알림 --> slack
 ```
 
 ---

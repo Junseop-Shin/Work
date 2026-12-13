@@ -1,7 +1,7 @@
 # Services — 호스트별 배포/운영 현황
 
-> 마지막 확인: 2026-03-29
-> 모든 외부 노출은 Cloudflare Tunnel 경유 (포트 직접 오픈 없음)
+> 마지막 확인: 2026-12-13
+> 홈 서버 서비스의 외부 노출은 Cloudflare Tunnel 경유 (포트 직접 오픈 없음, SSH 2222만 예외)
 
 ---
 
@@ -11,54 +11,21 @@
 |------|------|
 | 호스트명 | → `secrets/credentials.md` |
 | 내부 IP | → `secrets/credentials.md` |
-| 외부 접근 | DDNS — `windows.nuclearbomb6518.com` |
+| 외부 접근 | DDNS — `windows.nuclearbomb6518.com` (SSH는 터널이 아니라 2222 포트 직접 연결) |
 | OS | Windows 10 |
 | 프로세스 관리 | PM2 + Windows Task Scheduler (`PM2-Resurrect`) |
 | 컨테이너 | Docker Desktop |
-| 터널 | Cloudflare Tunnel (UUID → `secrets/credentials.md`) |
+| 터널 | Cloudflare Tunnel `windows` (UUID → `secrets/credentials.md`), Windows 서비스 `cloudflared` |
 
 ### 포트별 서비스
 
 | 포트 | 서비스 | 스택 | 외부 도메인 | 프로세스 |
 |------|--------|------|-------------|----------|
 | `22` (외부 `2222`) | SSH | OpenSSH | `windows.nuclearbomb6518.com:2222` | — |
-| `3000` | **profile** | Next.js standalone | `profile.nuclearbomb6518.com` | PM2 (`profile-next`) |
-| `3001` | **lotto-oracle** | FastAPI + Docker | `lotto.nuclearbomb6518.com` | Docker (`lotto-oracle-lotto-oracle-1`) |
 | `3002` | **seobi-chat** | Node.js | `seobi.nuclearbomb6518.com` | PM2 (`seobi-chat`) |
 | `3100` | **techfeed-api** | NestJS + Docker | `techfeed-api.nuclearbomb6518.com` | Docker (`techfeed-api`) |
-| `3200` | **kis-trader-frontend** | Next.js + Docker | `trader.nuclearbomb6518.com` | Docker (`kis-trader-frontend-1`) |
-| `6006` | **storybook** | Storybook (my-ui-lib) | `storybook.nuclearbomb6518.com` | PM2 (`storybook`) |
-| `8000` | **kis-trader-backend** | FastAPI + Docker | `trader-api.nuclearbomb6518.com` | Docker (`kis-trader-backend-1`) |
 
-### kis-trader Docker 서비스
-
-| 컨테이너 | 역할 | 포트 |
-|---------|------|------|
-| `kis-trader-backend-1` | FastAPI 백엔드 API | `8000` (host) |
-| `kis-trader-frontend-1` | Next.js 프론트엔드 | `3200` (host) |
-| `kis-trader-data-collector-1` | 주식 데이터 수집 스케줄러 | — |
-| `kis-trader-real-trading-1` | 실전 매매 서비스 | — |
-| `kis-trader-backtest-worker-1` | 백테스트 Celery 워커 | — |
-| `kis-trader-redis-1` | Redis (Celery broker/backend) | 내부 only |
-
-> DB: techfeed-postgres(`3104`)의 `kistrader` 데이터베이스 공유 사용
-> CI/CD: GitHub Actions push to main → SSH → docker compose up
-> 배포 URL: https://trader.nuclearbomb6518.com
-> Admin 계정: → `secrets/credentials.md`
-> 분석 이벤트: pageview, login, backtest_run, simulation_activate → ingestor.nuclearbomb6518.com
-
-### Cloudflare Tunnel ingress
-
-```yaml
-- windows.nuclearbomb6518.com      → ssh://localhost:22
-- profile.nuclearbomb6518.com      → http://localhost:3000
-- lotto.nuclearbomb6518.com        → http://localhost:3001
-- seobi.nuclearbomb6518.com        → http://localhost:3002
-- storybook.nuclearbomb6518.com    → http://localhost:6006
-- techfeed-api.nuclearbomb6518.com → http://localhost:3100
-- trader.nuclearbomb6518.com       → http://localhost:3200
-- trader-api.nuclearbomb6518.com   → http://localhost:8000
-```
+techfeed-api는 루트 경로에 404를 돌려주는 게 정상이다.
 
 ### techfeed DB 컨테이너 (Docker)
 
@@ -71,28 +38,33 @@
 | `3103` | `techfeed-redis` | Redis 7 | 랭킹 캐시, BullMQ 큐 | `localhost:3103` |
 | `3104` | `techfeed-postgres` | TimescaleDB (pg15) | users, bookmarks, subscriptions, events (techfeed) / kis-trader data (kistrader DB) | `postgresql://techfeed:<password>@localhost:3104/techfeed` (→ `secrets/credentials.md`) |
 
-### devops-monitor 에이전트 (Windows)
+### kis-trader (개발 중단)
 
-Windows 에이전트는 `docker-compose.windows-agents.yml`로 관리.
-GitHub Actions push to main → SSH → `docker compose -f docker-compose.windows-agents.yml up -d`
+개발을 멈춘 상태다. 컨테이너 7개(`kis-trader-*`)는 멈춘 채 남아 있고, 터널 경로와 DNS(`trader`, `trader-api`)는
+2026-12-13에 지웠다. 개발을 다시 하게 되면 그때 경로와 DNS를 새로 만든다. 데이터는 techfeed-postgres의
+`kistrader` 데이터베이스에 있다.
 
-| 포트 | 컨테이너 | 역할 |
-|------|---------|------|
-| `9100` | node-exporter | Windows OS 메트릭 |
-| `8080` | cadvisor | Docker 컨테이너 메트릭 |
-| `9300` | metrics-proxy (nginx) | 메트릭 프록시 (PM2 메트릭, standalone) |
-| — | loki | 로그 수신 (Windows 로컬, promtail push 대상) |
-| — | promtail | Docker 컨테이너 로그 수집 → loki push |
-| — | pm2-prometheus-exporter | PM2 프로세스 메트릭 (PM2, standalone) |
+### hostmon 에이전트
+
+Windows 서비스 `hostmon-agent` (OpenTelemetry Collector, `C:\hostmon`). 호스트 지표와 컨테이너 지표를
+`otel.nuclearbomb6518.com`으로 보낸다. 구성은 아래 Mac Mini의 hostmon 스택 참고.
 
 ### PM2 프로세스 현황
 
 | id | name | 상태 |
 |----|------|------|
-| 0 | pm2-prometheus-exporter | online |
-| 1 | profile-next | online |
-| 2 | storybook | online |
-| 6 | seobi-chat | online |
+| 3 | seobi-chat | online |
+
+### Cloudflare Tunnel ingress (Windows)
+
+```yaml
+- windows.nuclearbomb6518.com      → ssh://localhost:22
+- seobi.nuclearbomb6518.com        → http://localhost:3002
+- techfeed-api.nuclearbomb6518.com → http://localhost:3100
+```
+
+설정 파일 `C:\Users\<user>\.cloudflared\config.yml`. 바꾼 뒤에는 `cloudflared tunnel --config <파일> ingress validate`로
+먼저 확인하고 `net stop cloudflared && net start cloudflared`로 재시작한다.
 
 ---
 
@@ -100,52 +72,55 @@ GitHub Actions push to main → SSH → `docker compose -f docker-compose.window
 
 | 항목 | 내용 |
 |------|------|
-| 역할 | 개발 머신 + 모니터링 서버 (Hub) |
+| 역할 | 개발 머신 + 모니터링 서버 |
 | 프로세스 관리 | Docker Compose |
-| 터널 | Cloudflare Tunnel (UUID → `secrets/credentials.md`). 사용자 LaunchAgent `com.cloudflare.cloudflared` 하나로 실행, 설정은 `~/.cloudflared/config.yml`. 재시작: `launchctl kickstart -k gui/$(id -u)/com.cloudflare.cloudflared` (2026-11-15 통일, cloudflared 2026.11.0부터 `tunnel run` 인자가 필요해 홈브루 서비스는 쓰지 않음) |
+| 터널 | Cloudflare Tunnel `mac` (UUID → `secrets/credentials.md`). 사용자 LaunchAgent `com.cloudflare.cloudflared` 하나로 실행, 설정은 `~/.cloudflared/config.yml`. 재시작: `launchctl kickstart -k gui/$(id -u)/com.cloudflare.cloudflared` (2026-11-15 통일, cloudflared 2026.11.0부터 `tunnel run` 인자가 필요해 홈브루 서비스는 쓰지 않음) |
 
-### devops-monitor 스택
+### hostmon 스택 (모니터링)
 
-> 모든 포트는 `127.0.0.1` 바인딩. 외부 접근은 Cloudflare Tunnel 경유.
+2026-12-13에 Prometheus 스택(devops-monitor)을 내리고 바꿨다. 레포는 `Projects/devops-monitor`의 `clickhouse/`이고,
+예전 Prometheus 코드는 기록용으로 남겨 두었다(배포 워크플로는 꺼 둠).
 
-| 포트 | 컨테이너 | 역할 | 외부 도메인 |
-|------|---------|------|------------|
-| `3000` | grafana | 대시보드 UI | `monitoring.nuclearbomb6518.com` |
-| `3100` | loki | 로그 수집 | 내부 only |
-| `4000` | ingestor | 유저 이벤트 수집 API | `ingestor.nuclearbomb6518.com` |
-| `5432` | timescaledb | 유저 이벤트 시계열 DB (`analytics` / `monitor`) | 내부 only |
-| `8080` | cadvisor | Docker 컨테이너 메트릭 | 내부 only |
-| `9090` | prometheus | 메트릭 수집 (15일 보존) | 내부 only |
-| `9093` | alertmanager | 알림 라우팅 → Slack | 내부 only |
-| `9100` | node-exporter | Mac Mini OS 메트릭 | 내부 only |
-| `9115` | blackbox-exporter | 외부 URL HTTP 프로브 | 내부 only |
-
-> 실행: `make up` / 레포: `Projects/devops-monitor`
-
-### xyle 스택 (자일 스테이징)
+```mermaid
+flowchart LR
+  WA["Windows hostmon-agent"] -- "OTLP + Bearer 토큰" --> OT["otel.nuclearbomb6518.com"] --> GW[gateway]
+  MA["Mac hostmon-agent"] --> GW --> CH[("ClickHouse hostmon")]
+  GF[Grafana] --> CH
+  GF -- 알림 --> SL[Slack]
+```
 
 | 포트 | 컨테이너 | 역할 | 외부 도메인 |
 |------|---------|------|------------|
-| `3300` | xyle-web | 센터장 웹 (Next standalone), 앱 웹은 `/app` | `pt-lite.nuclearbomb6518.com`, `test.xyle.co.kr` |
-| `8000` | xyle-api | FastAPI | 내부 only (웹이 `/api`로 넘김) |
-| — | xyle-postgres | Postgres 16 | 내부 only |
-| — | xyle-prefect-server | 배치 이력과 스케줄 (Prefect 3, 밖으로 열지 않음) | 내부 only |
-| — | xyle-flows | 배치 실행. 요청 자동 처리, 새벽 정리, 견본 센터를 매일 04시에 되돌림 | — |
+| `3000` | hostmon-grafana-1 | 대시보드(호스트 개요, 컨테이너), Slack 알림 5개 | `monitoring.nuclearbomb6518.com` |
+| `4319` | hostmon-gateway-1 | OTLP 수신, ClickHouse에 쓰는 유일한 경로 | `otel.nuclearbomb6518.com` |
+| — | hostmon-clickhouse-1 | 지표 저장 (DB `hostmon`, 보관 15일) | 내부 only |
 
-> 실행: `docker compose -f infra/compose.yml -f infra/compose.deploy.yml up -d --build` / 레포: `Projects/xyle` (비공개, GitHub `Junseop-Shin/xyle`)
+- 모든 포트는 `127.0.0.1` 바인딩
+- 맥 에이전트는 LaunchAgent `com.nuclearbomb6518.hostmon-agent`. 호스트·컨테이너 지표와 사이트 응답(profile, seobi, techfeed-api)을 확인한다
+- 에이전트는 두 호스트 모두 네이티브로 돈다. Docker Desktop 안에서 재면 VM 수치가 나오기 때문이다
+- 실행: `cd clickhouse && docker compose --env-file ../.env --env-file .env up -d`
 
 ### Cloudflare Tunnel ingress (Mac)
 
 ```yaml
 tunnel: <mac-tunnel-uuid>  # → secrets/credentials.md
 ingress:
-  - monitoring.nuclearbomb6518.com → http://localhost:3000
-  - ingestor.nuclearbomb6518.com   → http://localhost:4000
   - mac.nuclearbomb6518.com        → ssh://localhost:22
-  - pt-lite.nuclearbomb6518.com    → http://localhost:3300
+  - monitoring.nuclearbomb6518.com → http://localhost:3000
+  - otel.nuclearbomb6518.com       → http://localhost:4319
 ```
 
-`test.xyle.co.kr`은 사업용 Cloudflare 계정(xyle.app)의 원격 관리 터널 `xyle-staging`으로 따로 연결한다(2026-12-07). 다른 계정 터널로 CNAME을 걸면 1014 오류가 나기 때문이다. 경로는 대시보드 Networking → Tunnels → xyle-staging → Routes에서 `http://localhost:3300`. 맥에서는 LaunchAgent `kr.xyle.cloudflared-staging`이 `~/.cloudflared/xyle-staging.token`으로 실행한다. 재시작: `launchctl kickstart -k gui/$(id -u)/kr.xyle.cloudflared-staging`
+---
+
+## Cloudflare Pages
+
+| 서비스 | 도메인 | 레포 |
+|--------|--------|------|
+| **profile** | `profile.nuclearbomb6518.com` (`profile-a23.pages.dev`) | `Junseop-Shin/profile` |
+
+> 2026-12-13에 Windows PM2에서 옮겼다. Git 연동이라 `main`에 머지하면 Cloudflare가 빌드한다
+> 설정: Root `next`, Build `npm ci && npm run build`, Output `out`, `NODE_VERSION=22`, `SKIP_DEPENDENCY_INSTALL=1`
+> `SKIP_DEPENDENCY_INSTALL`은 레포 루트의 구 SPA `yarn.lock` 때문에 Cloudflare가 yarn을 고르는 걸 막으려고 넣었다
 
 ---
 
@@ -155,8 +130,7 @@ ingress:
 |--------|--------|------|
 | **boldgobynd** (studiobold) | `boldgobynd.vercel.app` | `Junseop-Shin/boldgobynd` |
 
-> Vercel 환경변수: `NEXT_PUBLIC_INGESTOR_URL=https://ingestor.nuclearbomb6518.com`
-> Blackbox Exporter로 UP/DOWN 모니터링 중 (`probe_success{service="studiobold"}`)
+> Vercel 환경변수 `NEXT_PUBLIC_INGESTOR_URL`은 ingestor를 내리면서 쓰이지 않는다
 
 ---
 
@@ -174,7 +148,6 @@ db-status  # 터널 상태 확인
 |----|-----|------|------|------|------|----------|
 | PostgreSQL (techfeed) | DBeaver | localhost | 5432 | techfeed | techfeed | → `secrets/credentials.md` |
 | PostgreSQL (kistrader) | DBeaver | localhost | 5432 | kistrader | kistrader | GitHub Secret: `POSTGRES_PASSWORD` |
-| TimescaleDB (모니터링) | DBeaver | localhost | 5432 | analytics | monitor | → `secrets/credentials.md` |
 | MongoDB (techfeed) | Compass | localhost | 3101 | techfeed | — | — |
 | Redis (techfeed) | RedisInsight | localhost | 6379 | — | — | — |
 | Elasticsearch (techfeed) | Elasticvue | localhost | 9200 | — | — | — |
@@ -189,13 +162,23 @@ db-status  # 터널 상태 확인
 |--------|-------|-----------|
 | techfeed-api | GitHub Actions (push to main) | SSH → docker compose up --build |
 | techfeed-crawler | GitHub Actions (push to main) | SSH → docker compose up --build |
-| profile | GitHub Actions (push to main) | SSH → tar 전송 → pm2 reload |
-| lotto-oracle | GitHub Actions (push to main) | SSH → docker compose up |
 | seobi-chat | GitHub Actions (push to main) | SSH → tar 전송 → pm2 reload |
-| storybook (my-ui-lib) | GitHub Actions (push to main) | SSH → tar 전송 → pm2 serve |
+| profile | Cloudflare Pages Git 연동 | main 머지 시 자동 빌드 |
 | boldgobynd | Vercel (push to main 자동) | — |
-| devops-monitor | GitHub Actions (push to main) | SSH → Mac Mini → docker compose up --build |
-| kis-trader | GitHub Actions (push to main) | SSH → tar 전송 → docker compose up --build |
+| hostmon | 수동 | `clickhouse/`에서 docker compose up, 에이전트는 설치 스크립트 |
+
+---
+
+## 내린 서비스 (2026-12-13)
+
+| 서비스 | 처리 |
+|--------|------|
+| storybook (my-ui-lib) | PM2·터널·DNS 삭제, `Storybook Build & Deploy` 워크플로 비활성화. npm 패키지 배포는 유지 |
+| lotto-oracle | 컨테이너·터널·DNS 삭제, `Deploy to Home Server` 워크플로 비활성화 |
+| devops-monitor (Prometheus 스택) | 맥·Windows 컨테이너와 데이터 삭제(백업 없음), 워크플로 2개 비활성화. hostmon으로 대체 |
+| ingestor | devops-monitor와 함께 삭제, DNS 삭제 |
+
+Windows `C:\Users\<user>\Projects` 아래 profile, storybook, lotto-oracle, devops-monitor 소스 폴더는 남아 있다.
 
 ---
 
@@ -204,4 +187,4 @@ db-status  # 터널 상태 확인
 | 프로젝트 | 상태 |
 |---------|------|
 | techfeed (mobile) | EAS 빌드 (internal APK 배포), 기능 개발 진행 중 |
-| my-ui-lib | npm 패키지 배포 / storybook으로 UI 확인 |
+| my-ui-lib | npm 패키지 배포 (storybook 호스팅은 내림) |
