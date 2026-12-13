@@ -15,7 +15,7 @@
 | OS | Windows 10 |
 | 프로세스 관리 | PM2 + Windows Task Scheduler (`PM2-Resurrect`) |
 | 컨테이너 | Docker Desktop. VM 메모리 상한 4GB (`%USERPROFILE%\.wslconfig`: `memory=4GB`, `autoMemoryReclaim=gradual`) |
-| 재부팅 | 로그인 화면에서 멈춘다. 자동 로그인은 켜져 있지만 저장된 비밀번호가 없다. 직접 로그인해야 Docker와 PM2가 뜨고, 터널과 hostmon-agent는 서비스라 로그인 없이 뜬다 |
+| 재부팅 | 자동 로그인 (Sysinternals Autologon, 2026-12-13 설정, 비밀번호는 LSA에 암호화 저장). 로그인돼야 Docker와 PM2가 뜨고, 터널과 hostmon-agent는 서비스라 로그인 없이 뜬다. 설정 후 재부팅으로 확인한 적은 아직 없다 |
 | 터널 | Cloudflare Tunnel `windows` (UUID → `secrets/credentials.md`), Windows 서비스 `cloudflared` |
 
 ### 포트별 서비스
