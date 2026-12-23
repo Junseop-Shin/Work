@@ -47,6 +47,46 @@ Azure WAF는 혼자 동작하는 제품이 아니다. 규칙 묶음인 WAF 정�
 
 Application Gateway는 리전마다 하나씩 둬야 해서 리전 두 개면 WAF_v2만으로 월 600달러가 넘는다. Front Door는 전 세계에 하나만 두므로 여러 리전 웹 서비스는 Front Door Premium 하나가 더 싸고 단순한 경우가 많다. 작은 서비스는 Front Door Standard에 국가 차단 같은 직접 만든 규칙만 넣는 구성이 가장 싸다. 리전 하나에서만 운영하거나 VNet 안에서만 쓰는 내부 앱 앞에는 Application Gateway를 둔다.
 
+## Cloudflare WAF를 앞에 둘 때
+
+Cloudflare가 WAF, DDoS 방어, 사용자 쪽 TLS 종료를 맡으면 Application Gateway의 일은 대부분 빠진다. 남는 건 부하 분산인데, 백엔드에 따라 따로 둘 필요가 없다.
+
+| 백엔드 | 부하 분산 |
+|---|---|
+| App Service, Container Apps | 서비스에 들어 있다 |
+| AKS | 인그레스와 Service가 한다 |
+| VM 여러 대 | Load Balancer를 둔다. 경로별 분배는 VM의 Nginx에서 한다 |
+
+외부 회사별 API 키와 한도, 개발자 포털이 필요할 때만 APIM을 더한다.
+
+```mermaid
+flowchart LR
+    U["사용자"] -->|"HTTPS"| CF["Cloudflare · WAF · TLS를 풀고 다시 암호화"]
+    CF -->|"HTTPS · 인터넷 경유"| LB["Load Balancer · 풀지 않고 통과"]
+    LB --> N1["VM1 Nginx · 원본 인증서"]
+    LB --> N2["VM2 Nginx · 원본 인증서"]
+```
+
+### SSL/TLS 모드
+
+| 모드 | Cloudflare에서 원본까지 | 원본 인증서 확인 |
+|---|---|---|
+| Flexible | HTTP 평문 | 해당 없음 |
+| Full | HTTPS | 안 한다. 자체 서명이나 만료된 인증서도 통과한다 |
+| Full (strict) | HTTPS | 한다. 공인 인증서나 Cloudflare Origin 인증서여야 한다 |
+
+이 구간은 인터넷을 지나므로 Full (strict)로 둔다. Full은 암호화만 하고 상대가 진짜 우리 서버인지 확인하지 않는다.
+
+### 우회 막기
+
+원본의 공용 주소로 직접 들어오면 WAF를 거치지 않는다.
+
+| 방법 | 내용 |
+|---|---|
+| NSG에서 Cloudflare IP 대역의 443만 허용 | 기본으로 한다. 다른 Cloudflare 고객도 같은 대역을 써서 이것만으로는 부족하다 |
+| mTLS(Authenticated Origin Pulls) | 원본이 Cloudflare의 클라이언트 인증서를 확인한다. 자기 인증서를 올려야 다른 고객과 구분된다 |
+| Cloudflare Tunnel | 원본에서 Cloudflare로 먼저 연결한다. 공용 주소를 없앨 수 있다 |
+
 ## 로그 남기기
 
 | 무엇을 | 어디서 | 남는 내용 |
